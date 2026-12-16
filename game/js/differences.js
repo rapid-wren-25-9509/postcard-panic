@@ -7,8 +7,9 @@ import { FACE_KINDS } from './paint.js';
 const ALT_COLORS = ['#e63946', '#1d6fb8', '#43aa4e', '#ffb703', '#ef6f9c', '#7b5ea7', '#12a594', '#fb8500'];
 const ALT_LABELS = { BEACH: 'PEACH', SKI: 'SKY', LODGE: 'DODGE', FARM: 'HARM', PUMPKINS: 'PUMPKINZ',
   LAB: 'CAB', '3·2·1': '3·2·9', SAFARI: 'SAFAR1', TEA: 'PEA', CAKE: 'LAKE', NOODLES: 'NOODLEZ',
-  SOUP: 'SOAP', EAT: 'CAT' };
-const APPEAR_KINDS = ['balloon', 'gift', 'cat', 'pigeon', 'mushroom', 'kite', 'dog', 'penguin'];
+  SOUP: 'SOAP', EAT: 'CAT', REEF: 'BEEF', OASIS: 'OAS1S' };
+const APPEAR_KINDS = ['balloon', 'gift', 'cat', 'pigeon', 'mushroom', 'kite', 'dog', 'penguin',
+  'fish', 'bubble', 'pearl'];
 
 export function makeMisprints(objects, count, r) {
   const eligible = objects

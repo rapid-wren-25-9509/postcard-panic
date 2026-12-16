@@ -1,6 +1,6 @@
 // POSTCARD PANIC! — shared constants, palette, destinations, modes, medals.
 export const W = 1280, H = 720;
-export const PANEL = { w: 578, h: 512, y: 74, lx: 12, rx: 690 };
+export const PANEL = { w: 578, h: 522, y: 68, lx: 12, rx: 690 };
 export const SPINE_X = 640;
 
 export const PAL = {
@@ -13,14 +13,14 @@ export const PAL = {
 export const DESTINATIONS = [
   { id: 'beach',  name: 'Sunny Beach',   icon: '☀', sky: ['#6ec6f5', '#e8fbff'], ground: '#f7dc9a', accent: '#e63946',
     cards: ['Seashell Cove', 'The Big Umbrella', 'Crab Parade'] },
+  { id: 'reef',   name: 'Coral Reef',    icon: '≈', sky: ['#19b8d6', '#b8f4ff'], ground: '#ffe3a3', accent: '#ef6f9c',
+    cards: ['Turtle Cove', 'Pearl Diver', 'Octopus Garden'] },
   { id: 'peak',   name: 'Pine Peak',     icon: '▲', sky: ['#8fd0f7', '#ffffff'], ground: '#ffffff', accent: '#1d6fb8',
     cards: ['Cable Car Morning', 'Snowman Contest', 'The Ski Lodge'] },
-  { id: 'farm',   name: 'Pumpkin Farm',  icon: '●', sky: ['#ffd98a', '#fff3d6'], ground: '#9ccc65', accent: '#fb8500',
-    cards: ['Harvest Day', 'The Red Tractor', 'Scarecrow Row'] },
+  { id: 'oasis',  name: 'Desert Oasis',  icon: '☼', sky: ['#ffb37a', '#ffe9c9'], ground: '#f7dc9a', accent: '#fb8500',
+    cards: ['Pyramid Post', 'Camel Caravan', 'The Big Dune'] },
   { id: 'rocket', name: 'Rocket Bay',    icon: '★', sky: ['#a8dcff', '#eafcff'], ground: '#cfd8dc', accent: '#e63946',
     cards: ['Launch Morning', 'Astronaut Picnic', 'Countdown Party'] },
-  { id: 'safari', name: 'Safari Savanna', icon: '◆', sky: ['#ffc978', '#fff0d0'], ground: '#e8c97a', accent: '#43aa4e',
-    cards: ['Giraffe Lookout', 'Elephant Bath', 'Lion Nap Time'] },
   { id: 'market', name: 'Noodle Market', icon: '✿', sky: ['#ffb37a', '#ffe9c9'], ground: '#d98e5f', accent: '#e63946',
     cards: ['Lantern Lane', 'The Noodle Stall', 'Cat on the Roof'] },
 ];
@@ -36,7 +36,7 @@ export const MODES = [
 
 export const MEDALS = [
   'First Stamp', 'Sharp Eyes', 'Combo x5', 'No Hints', 'Flawless', 'Speed Post',
-  'Beach Ace', 'Peak Pro', 'Farm Friend', 'Rocket Star', 'Safari Scout',
+  'Beach Ace', 'Reef Ranger', 'Peak Pro', 'Oasis Ace', 'Rocket Star',
   'Market Master', 'Pip Beater', 'Postcard Legend',
 ];
 
@@ -59,6 +59,9 @@ export const KIND_NAMES = {
   crate: 'crate', person: 'friend', bunting: 'bunting', penguin: 'penguin',
   gift: 'parcel', snowflake: 'snowflake', grass: 'grass tuft', flag: 'flag',
   bowl: 'noodle bowl', telescope: 'telescope', mushroom: 'mushroom',
+  turtle: 'turtle', fish: 'fish', coral: 'coral', octopus: 'octopus',
+  chest: 'treasure chest', bubble: 'bubble', seaweed: 'seaweed',
+  camel: 'camel', cactus: 'cactus', pyramid: 'pyramid', pearl: 'pearl',
 };
 
 export function storyFor(type, kind) {

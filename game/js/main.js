@@ -23,6 +23,7 @@ const G = {
   p2: { x: 900, y: 340 }, youFound: 0, pipFound: 0, p1Found: 0, p2Found: 0,
   wrong: 0, hintsUsed: 0, bestStreak: 0, comboBest: 1, lastFindAt: 0,
   pipNextAt: 0, swapNextAt: 0, staged: false, result: null,
+  postmark: null, postmarkNextAt: 0, postmarksHit: 0,
   dailySeed: Math.floor(Date.now() / 86400000) % 100000,
 };
 
@@ -55,6 +56,7 @@ export function setupScene(cardIndex) {
   G.timeLimit = G.mode === 'zen' ? 0 : G.mode === 'rush' ? 90 : 120;
   G.timeLeft = G.timeLimit;
   G.pipNextAt = now() + 12; G.swapNextAt = now() + 20;
+  G.postmark = null; G.postmarkNextAt = now() + 9;
   G.casebook = `${G.dest.icon} ${G.cardName}: stamp ${G.diffs.length} misprints!`;
   G.subline = G.mode === 'duel'
     ? 'P1 mouse · P2 arrows + Enter · first to stamp the most wins'
@@ -90,7 +92,13 @@ function findDiff(d, by, sx, sy) {
     G.combo = G.streak >= 6 ? 5 : G.streak >= 4 ? 3 : G.streak >= 2 ? 2 : 1;
     G.comboBest = Math.max(G.comboBest, G.combo);
     G.score += 100 * G.combo;
-    G.casebook = `✉ ${d.story}`;
+    if (G.postmark && G.postmark.diff === d) {
+      G.score += 300; G.postmarksHit++;
+      if (G.timeLimit) G.timeLeft += 5;
+      G.postmark = null; G.postmarkNextAt = t + 14;
+      G.casebook = '★ POSTMARK BONUS +300 and +5s on the truck!';
+      burst(sx ?? 640, sy ?? 300, 34);
+    } else G.casebook = `✉ ${d.story}`;
     callout(G.combo >= 5 ? 'COMBO x5! 🔥' : `STAMPED! ${leftCount()} LEFT`,
       G.combo >= 3 ? '#fb8500' : '#e63946');
     sfx.stamp(G.combo);
@@ -132,7 +140,7 @@ function finishCard(won) {
   award('No Hints', won && G.hintsUsed === 0 && G.mode !== 'zen');
   award('Flawless', won && G.wrong === 0);
   award('Speed Post', won && G.timeLimit && G.timeLeft >= G.timeLimit * 0.45);
-  award(['Beach Ace', 'Peak Pro', 'Farm Friend', 'Rocket Star', 'Safari Scout', 'Market Master']
+  award(['Beach Ace', 'Reef Ranger', 'Peak Pro', 'Oasis Ace', 'Rocket Star', 'Market Master']
     [Math.floor(G.cardIndex / 3)], won && (grade === 'S' || grade === 'A'));
   award('Pip Beater', G.mode === 'rival' && G.youFound > G.pipFound);
   award('Postcard Legend', G.grades.every((x) => x));
@@ -255,6 +263,14 @@ function frame() {
       findDiff(open[Math.floor(Math.random() * open.length)], 'pip');
       G.pipNextAt = t + Math.max(7, 15 - G.cardIndex * 0.4) + Math.random() * 4;
     }
+    if (!G.postmark && t >= G.postmarkNextAt && leftCount() > 1) {
+      const open = G.diffs.filter((d) => !d.found);
+      G.postmark = { diff: open[Math.floor(Math.random() * open.length)], until: t + 5 };
+      callout('★ GOLDEN POSTMARK! +300', '#b8860b', 1.4); sfx.hint();
+    }
+    if (G.postmark && t > G.postmark.until) {
+      G.postmark = null; G.postmarkNextAt = t + 12;
+    }
     if (G.mode === 'mirror' && t >= G.swapNextAt) {
       G.swapped = !G.swapped; G.swapNextAt = t + 20;
       callout('🔀 MIRROR MAIL SWAP!', '#7b5ea7'); sfx.swap();
@@ -287,12 +303,13 @@ function stage(shot) {
     G.diffs.slice(0, n).forEach((d) => { d.found = true; d.by = by; d.foundAt = now() - 2; });
   };
   if (shot === 1) {
-    G.mode = 'campaign'; setupScene(2); mark(4);
-    G.score = 2850; G.combo = 3; G.streak = 4; G.timeLeft = 74; G.youFound = 4;
-    G.casebook = `✉ ${G.diffs[3].story}`;
-    callout('STAMPED! 5 LEFT', '#e63946', 999);
+    G.mode = 'campaign'; setupScene(4); mark(5);
+    G.score = 3900; G.combo = 5; G.streak = 6; G.timeLeft = 68; G.youFound = 5;
+    G.postmark = { diff: G.diffs.slice(5).find((d) => d.kind === 'octopus' || d.kind === 'fish') || G.diffs[7], until: now() + 7 };
+    G.casebook = `✉ ${G.diffs[4].story}`;
+    callout('STAMPED! 4 LEFT', '#e63946', 999);
   } else if (shot === 2) {
-    G.mode = 'rival'; setupScene(11); mark(4); mark(0);
+    G.mode = 'rival'; setupScene(13); mark(4); mark(0);
     G.diffs.slice(4, 7).forEach((d) => { d.found = true; d.by = 'pip'; d.foundAt = now() - 2; });
     G.score = 3400; G.combo = 2; G.timeLeft = 18; G.youFound = 4; G.pipFound = 3;
     G.hintDiff = G.diffs[7]; G.hintUntil = now() + 999; G.hintsLeft = 2;

@@ -60,16 +60,24 @@ function backdrop(g, dest) {
     g.strokeStyle = 'rgba(29,111,184,.35)'; g.lineWidth = 5;
     g.beginPath(); g.moveTo(60, 512); g.quadraticCurveTo(220, 420, 360, 512); g.stroke();
     g.beginPath(); g.moveTo(300, 512); g.quadraticCurveTo(440, 428, 560, 512); g.stroke();
-  } else if (dest.id === 'farm') {
-    hill(330, 42, '#a5d66d'); hill(386, 24, '#8bc34a');
-    g.fillStyle = '#9ccc65'; g.fillRect(0, 404, PANEL.w, 108);
-    g.strokeStyle = 'rgba(85,139,47,.5)'; g.lineWidth = 6;
-    for (let i = 0; i < 7; i++) {
-      g.beginPath(); g.moveTo(-40 + i * 96, 512); g.lineTo(140 + i * 62, 404); g.stroke();
+  } else if (dest.id === 'reef') {
+    // sun rays through bright teal water + sandy floor
+    g.fillStyle = 'rgba(255,255,255,.20)';
+    for (let i = 0; i < 5; i++) {
+      g.beginPath();
+      g.moveTo(40 + i * 118, 0); g.lineTo(96 + i * 118, 0);
+      g.lineTo(150 + i * 118, 470); g.lineTo(66 + i * 118, 470);
+      g.closePath(); g.fill();
     }
-    g.fillStyle = '#c98d54';
-    for (let x = 8; x < PANEL.w; x += 46) g.fillRect(x, 372, 9, 34);
-    g.fillRect(0, 380, PANEL.w, 7); g.fillRect(0, 394, PANEL.w, 7);
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4; g.lineCap = 'round';
+    for (let row = 0; row < 3; row++)
+      for (let x = 26 + (row % 2) * 40; x < PANEL.w; x += 86) {
+        g.beginPath(); g.arc(x, 44 + row * 30, 20, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+      }
+    hill(472, 18, '#ffe3a3');
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(0, 458, PANEL.w, 7);
+    g.fillStyle = 'rgba(201,162,39,.5)';
+    for (let i = 0; i < 26; i++) circ(g, (i * 67) % PANEL.w, 486 + (i * 29) % 30, 3, 'rgba(201,162,39,.55)');
   } else if (dest.id === 'rocket') {
     hill(368, 36, '#a5d6a7'); hill(414, 18, '#81c784');
     g.fillStyle = '#cfd8dc'; g.fillRect(0, 428, PANEL.w, 84);
@@ -79,14 +87,20 @@ function backdrop(g, dest) {
     circ(g, 168, 452, 74, 'rgba(38,50,74,.14)');
     g.strokeStyle = '#e63946'; g.lineWidth = 5;
     g.beginPath(); g.arc(168, 452, 74, 0, Math.PI * 2); g.stroke();
-  } else if (dest.id === 'safari') {
-    hill(336, 40, '#e3b96a'); hill(396, 22, '#e8c97a');
-    g.fillStyle = '#e8c97a'; g.fillRect(0, 412, PANEL.w, 100);
-    g.beginPath(); g.ellipse(420, 486, 118, 24, 0, 0, Math.PI * 2);
-    g.fillStyle = '#4fc3d9'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#26324a'; g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3.5;
-    g.beginPath(); g.arc(386, 484, 22, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
-    g.beginPath(); g.arc(456, 490, 16, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+  } else if (dest.id === 'oasis') {
+    hill(356, 52, '#f0d48a'); hill(418, 30, '#e8c97a');
+    g.fillStyle = '#f7dc9a'; g.fillRect(0, 440, PANEL.w, 82);
+    g.strokeStyle = 'rgba(201,162,39,.65)'; g.lineWidth = 5; g.lineCap = 'round';
+    for (let row = 0; row < 3; row++)
+      for (let x = 30 + (row % 2) * 46; x < PANEL.w; x += 96) {
+        g.beginPath(); g.arc(x, 462 + row * 24, 30, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+      }
+    // oasis pool foreground-left
+    g.beginPath(); g.ellipse(150, 502, 118, 20, 0, 0, Math.PI * 2);
+    g.fillStyle = '#29b6c8'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#26324a'; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3.5;
+    g.beginPath(); g.arc(116, 500, 24, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    g.beginPath(); g.arc(186, 505, 16, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
   } else { // market
     g.fillStyle = '#e08a5a';
     for (const [x, w, h] of [[-10, 150, 190], [128, 130, 150], [330, 140, 168], [458, 140, 200]])
@@ -157,6 +171,32 @@ function drawPanel(g, G, side, t) {
     g.setLineDash([]);
     txt(g, '💡', G.hintDiff.x, G.hintDiff.y - pulse - 14, 26);
   }
+  // golden postmark bonus ring on one lucky misprint
+  if (G.postmark && !G.postmark.diff.found) {
+    const d = G.postmark.diff, pulse = 1 + Math.sin(t * 6) * 0.08;
+    g.save(); g.translate(d.x, d.y); g.rotate(-0.2); g.scale(pulse, pulse);
+    g.beginPath(); g.arc(0, 0, 52, 0, Math.PI * 2);
+    g.lineWidth = 7; g.strokeStyle = '#ffb703'; g.stroke();
+    g.beginPath(); g.arc(0, 0, 41, 0, Math.PI * 2);
+    g.lineWidth = 3; g.stroke();
+    txt(g, '★ POSTMARK ★', 0, -60, 15, '#ffb703');
+    txt(g, '+300', 0, 62, 19, '#ffb703');
+    g.restore();
+  }
+  g.restore();
+  // postage stamp corner + handwritten caption: stronger postcard conceit
+  const sx = x + PANEL.w - 74, sy = y + 12;
+  g.save(); g.translate(sx + 31, sy + 31); g.rotate(0.05);
+  rr(g, -31, -31, 62, 62, 4, '#fffdf4', PAL.ink);
+  g.fillStyle = G.dest.accent; g.fillRect(-25, -25, 50, 38);
+  txt(g, G.dest.icon, 0, -6, 26, '#ffffff');
+  txt(g, '25¢ POST', 0, 21, 12, PAL.ink);
+  g.restore();
+  g.save(); g.translate(x + 18, y + PANEL.h - 96); g.rotate(-0.03);
+  g.fillStyle = 'rgba(255,247,230,.92)';
+  g.beginPath(); g.roundRect(0, -15, 196, 30, 8); g.fill();
+  g.lineWidth = 2.5; g.strokeStyle = PAL.ink; g.stroke();
+  txt(g, `✎ Wish you were here!`, 98, 1, 15, '#5a3d99');
   g.restore();
   // label tab
   const label = blinkShowOriginal ? '👁 BLINK!' : isCopy ? 'MISPRINT?' : 'ORIGINAL';
@@ -187,6 +227,15 @@ function drawSpine(g, G, t) {
       d.found ? PAL.ink : 'rgba(255,255,255,.5)');
     if (d.found) txt(g, '✓', px, py + 1, 14, '#ffffff');
   });
+  if (G.postmark && !G.postmark.diff.found) {
+    const secs = Math.max(0, Math.ceil(G.postmark.until - t));
+    rr(g, cx - 40, 500, 80, 40, 12, '#ffb703', PAL.ink);
+    txt(g, '★ +300', cx, 514, 16, PAL.ink);
+    txt(g, `${secs}s`, cx, 532, 13, PAL.ink);
+  } else {
+    txt(g, '★ postmark', cx, 512, 13, '#ffedb8');
+    txt(g, 'bonus soon', cx, 530, 12, 'rgba(255,237,184,.75)', 'center', 700);
+  }
   if (G.mode === 'rival' || G.mode === 'duel') {
     const a = G.mode === 'rival' ? G.youFound : G.p1Found;
     const b = G.mode === 'rival' ? G.pipFound : G.p2Found;
@@ -200,7 +249,7 @@ function drawSpine(g, G, t) {
 function drawTopBar(g, G, t) {
   rr(g, 8, 6, W - 16, 60, 16, 'rgba(23,58,94,.95)', '#ffb703');
   txt(g, '✉ POSTCARD PANIC!', 22, 27, 25, '#ffffff', 'left');
-  txt(g, '18 postcards · 177 misprints · 6 modes', 22, 50, 14, '#ffedb8', 'left', 700);
+  txt(g, '18 postcards · 177 misprints · ★ bonus', 22, 50, 14, '#ffedb8', 'left', 700);
   const mode = MODES.find((m) => m.id === G.mode);
   rr(g, 330, 14, 150, 44, 22, '#e63946', PAL.ink);
   txt(g, mode ? mode.name : '', 405, 37, 18, '#ffffff');

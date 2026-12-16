@@ -12,7 +12,7 @@ const scatter = (r, list, kind, n, x0, x1, y0, y1, s0, s1, colors) => {
 };
 const SKIN = ['#f2c79b', '#c68642', '#8d5524', '#ffdbac'];
 const SHIRT = ['#e63946', '#1d6fb8', '#43aa4e', '#ffb703', '#ef6f9c', '#7b5ea7', '#12a594'];
-const person = (r, x, y, s, role) => o('person', x, y, s, {
+const person = (r, x, y, s, role) => o('person', x, y, s * 1.16, {
   v: role, skin: pick(r, SKIN), c: pick(r, SHIRT), c2: pick(r, SHIRT), face: Math.floor(r() * 3),
 });
 
@@ -76,30 +76,66 @@ function peak(r, v) {
   return L;
 }
 
-function farm(r, v) {
+function reef(r, v) {
   const L = [
-    o('sun', 92, 80, 1.15, { c: '#ffb703' }),
-    o('cloud', 300, 62, 1, { c: '#ffffff' }), o('cloud', 480, 104, 0.8, { c: '#ffffff' }),
-    o('barn', 118, 392, 1.25, { c: '#c62828', label: 'FARM' }),
-    o('tree', 500, 420, 1.3), o('tree', 300, 398, 0.95),
-    o('tractor', 330 + v * 30, 470, 1.2, { c: '#43aa4e' }),
-    person(r, 196, 494, 1.12, 'farmer'),
-    person(r, 452, 490, 1.0, 'kid'),
-    o('scarecrow', 258, 462, 1.05, { c: '#1d6fb8' }),
-    o('cow', 520, 486, 1.05), o('pig', 92, 498, 1),
-    o('pumpkin', 150, 504, 1.1), o('pumpkin', 402, 506, 0.95), o('pumpkin', 540, 430, 0.8),
-    o('sign', 44, 330, 0.95, { label: 'PUMPKINS', c: '#fb8500' }),
-    o('barrel', 238, 500, 0.95, { c: '#8a5a33' }),
-    o('crate', 486, 504, 0.9, { c: '#b5651d' }),
-    o('dog', 286, 500, 0.9, { c: '#8d5524' }),
-    o('bird', 410, 120, 1), o('kite', 470, 170, 0.85, { c: '#fb8500', c2: '#43aa4e' }),
-    o('bunting', 289, 240, 1, { c: '#fb8500' }),
+    o('turtle', 180, 210, 1.45, { c: '#43aa4e', c2: '#ffb703' }),
+    o('fish', 430, 140, 1.25, { c: '#fb8500', c2: '#ffffff' }),
+    o('fish', 500, 250, 1.0, { c: '#ef6f9c', c2: '#ffd23f', flip: -1 }),
+    o('fish', 90, 330, 0.95, { c: '#7b5ea7', c2: '#ffffff' }),
+    o('octopus', 470, 470, 1.3, { c: '#ef6f9c' }),
+    o('coral', 70, 496, 1.3, { c: '#ff7b6b' }),
+    o('coral', 300, 506, 1.05, { c: '#ef6f9c' }),
+    o('coral', 548, 420, 0.95, { c: '#fb8500' }),
+    person(r, 300, 500, 1.05, 'diver'),
+    o('chest', 150, 498, 1.15, { c: '#8a5a33', c2: '#ffb703' }),
+    o('pearl', 392, 502, 1.05, { c: '#ffffff' }),
+    o('crab', 520, 504, 1.0, { flip: -1 }),
+    o('starfish', 232, 506, 1.05, { c: '#fb8500' }),
+    o('shell', 448, 508, 1.0, { c: '#ef6f9c' }),
+    o('seaweed', 36, 500, 1.25), o('seaweed', 556, 498, 1.1),
+    o('sign', 520, 340, 0.95, { label: 'REEF', c: '#0e7c86' }),
+    o('bubble', 250, 110, 1.1), o('bubble', 350, 300, 0.95),
+    o('bunting', 289, 84, 0.95, { c: '#ef6f9c' }),
   ];
-  if (v === 1) L.push(o('pig', 470, 502, 0.85, { flip: -1 }), person(r, 96, 486, 0.95, 'grandma'));
-  if (v === 2) L.push(o('cow', 150, 470, 0.85, { flip: -1 }), o('pumpkin', 300, 508, 1.2));
-  scatter(r, L, 'pumpkin', 7, 30, 550, 452, 508, 0.45, 0.75, ['#fb8500']);
-  scatter(r, L, 'flower', 9, 20, 560, 430, 505, 0.6, 1, ['#ef6f9c', '#ffb703', '#e63946', '#ffffff']);
-  scatter(r, L, 'grass', 8, 20, 560, 420, 500, 0.6, 1.1, ['#43aa4e', '#66bb6a']);
+  if (v === 1) L.push(o('turtle', 480, 120, 0.95, { c: '#12a594', c2: '#ef6f9c', flip: -1 }),
+    person(r, 110, 494, 0.95, 'kid'));
+  if (v === 2) L.push(o('octopus', 120, 470, 0.95, { c: '#7b5ea7' }),
+    o('fish', 300, 90, 0.9, { c: '#12a594', c2: '#ffb703' }));
+  scatter(r, L, 'bubble', 14, 30, 550, 40, 420, 0.55, 1.05, ['#ffffff']);
+  scatter(r, L, 'fish', 6, 40, 540, 60, 340, 0.5, 0.75, ['#ffb703', '#ef6f9c', '#12a594']);
+  scatter(r, L, 'coral', 6, 30, 550, 452, 508, 0.5, 0.8, ['#ff7b6b', '#ef6f9c', '#ffb703']);
+  scatter(r, L, 'shell', 7, 30, 550, 470, 510, 0.5, 0.8, ['#ffffff', '#ef6f9c']);
+  scatter(r, L, 'seaweed', 6, 20, 560, 440, 505, 0.6, 0.95, ['#2e9e6b']);
+  return L;
+}
+
+function oasis(r, v) {
+  const L = [
+    o('sun', 110, 92, 1.35, { c: '#fb8500' }),
+    o('cloud', 340, 66, 0.95, { c: '#ffffff' }), o('cloud', 500, 118, 0.75, { c: '#ffffff' }),
+    o('pyramid', 452, 430, 1.35, { c: '#e8c97a', c2: '#c9a227' }),
+    o('pyramid', 150, 448, 0.9, { c: '#f0d48a', c2: '#c9a227' }),
+    o('camel', 270, 486, 1.3, { c: '#d9a05b' }),
+    o('palm', 70, 486, 1.3), o('palm', 540, 470, 1.1, { flip: -1 }),
+    o('cactus', 392, 492, 1.2), o('cactus', 60, 420, 0.9),
+    person(r, 170, 498, 1.05, 'explorer'),
+    person(r, 470, 494, 0.98, 'kid'),
+    o('tent', 356, 470, 0.95, { c: '#e63946' }),
+    o('sign', 44, 316, 0.95, { label: 'OASIS', c: '#8a5a33' }),
+    o('barrel', 512, 502, 0.95, { c: '#1d6fb8' }),
+    o('crate', 116, 504, 0.9, { c: '#b5651d' }),
+    o('dog', 330, 504, 0.9, { c: '#c68642' }),
+    o('bird', 420, 140, 1), o('kite', 250, 160, 0.9, { c: '#e63946', c2: '#ffb703' }),
+    o('bunting', 289, 232, 0.95, { c: '#fb8500' }),
+    o('lamp', 216, 478, 0.95),
+  ];
+  if (v === 1) L.push(o('camel', 510, 478, 0.95, { c: '#c98d54', flip: -1 }),
+    person(r, 96, 490, 0.95, 'grandma'));
+  if (v === 2) L.push(o('cactus', 300, 500, 0.95), o('camel', 120, 492, 0.9, { c: '#e0aa6e' }));
+  scatter(r, L, 'rock', 8, 30, 550, 452, 508, 0.55, 0.95, ['#c9a227', '#a1887f']);
+  scatter(r, L, 'grass', 10, 20, 560, 440, 505, 0.6, 1, ['#c9a227', '#43aa4e']);
+  scatter(r, L, 'flower', 6, 40, 540, 462, 505, 0.55, 0.85, ['#ef6f9c', '#e63946']);
+  scatter(r, L, 'cactus', 4, 40, 540, 446, 500, 0.45, 0.65, ['#43aa4e']);
   return L;
 }
 
@@ -133,33 +169,6 @@ function rocketBay(r, v) {
   return L;
 }
 
-function safari(r, v) {
-  const L = [
-    o('sun', 100, 86, 1.3, { c: '#fb8500' }),
-    o('cloud', 330, 66, 0.95, { c: '#ffffff' }), o('cloud', 500, 120, 0.75, { c: '#ffffff' }),
-    o('tree', 76, 430, 1.35, { v: 'acacia' }), o('tree', 524, 418, 1.1, { v: 'acacia' }),
-    o('giraffe', 196, 478, 1.25),
-    o('elephant', 428, 482, 1.2),
-    o('lion', 318, 496, 1.05),
-    person(r, 116, 494, 1.05, 'ranger'),
-    person(r, 516, 492, 0.98, 'kid'),
-    o('jeep', 300 + v * 40, 438, 0.95, { c: '#43aa4e' }),
-    o('sign', 44, 318, 0.95, { label: 'SAFARI', c: '#8a5a33' }),
-    o('bird', 420, 150, 1), o('bird', 466, 126, 0.8),
-    o('bush', 240, 500, 1), o('bush', 470, 506, 0.9),
-    o('rock', 160, 506, 0.95, { c: '#a1887f' }),
-    o('balloon', 356, 268, 0.9, { c: '#e63946' }),
-    o('tent', 548, 470, 0.85, { c: '#ffb703' }),
-    o('bunting', 289, 206, 0.95, { c: '#43aa4e' }),
-  ];
-  if (v === 1) L.push(o('giraffe', 520, 470, 0.95, { flip: -1 }), o('lion', 110, 502, 0.85, { flip: -1 }));
-  if (v === 2) L.push(o('elephant', 120, 488, 0.9, { flip: -1 }), person(r, 380, 496, 0.95, 'grandma'));
-  scatter(r, L, 'grass', 15, 20, 560, 430, 508, 0.7, 1.2, ['#c9a227', '#43aa4e']);
-  scatter(r, L, 'bush', 5, 30, 550, 440, 505, 0.5, 0.8, ['#43aa4e']);
-  scatter(r, L, 'flower', 5, 40, 540, 460, 505, 0.55, 0.85, ['#ef6f9c', '#ffb703']);
-  return L;
-}
-
 function market(r, v) {
   const L = [
     o('sun', 516, 74, 0.95, { c: '#fb8500' }),
@@ -190,7 +199,7 @@ function market(r, v) {
   return L;
 }
 
-const BUILDERS = { beach, peak, farm, rocket: rocketBay, safari, market };
+const BUILDERS = { beach, reef, peak, oasis, rocket: rocketBay, market };
 export function buildScene(destId, variant, r) {
   return BUILDERS[destId](r, variant);
 }
@@ -205,5 +214,7 @@ export const RADII = {
   lion: 52, jeep: 60, lantern: 36, stall: 78, cat: 36, dog: 40, pigeon: 34,
   sign: 44, lamp: 34, barrel: 34, crate: 36, person: 56, bunting: 60,
   penguin: 38, gift: 34, snowflake: 26, grass: 28, flag: 38, bowl: 44,
-  telescope: 42, mushroom: 30,
+  telescope: 42, mushroom: 30, turtle: 66, fish: 40, coral: 48,
+  octopus: 56, chest: 50, bubble: 28, seaweed: 40, camel: 66,
+  cactus: 48, pyramid: 80, pearl: 30,
 };
