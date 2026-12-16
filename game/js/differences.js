@@ -1,0 +1,77 @@
+// POSTCARD PANIC! — misprint generation. Picks spaced, eligible objects and
+// mutates them on the copy postcard; each misprint knows its hit circle + story.
+import { DIFF_TYPES, storyFor, pick } from './config.js';
+import { RADII } from './scenes.js';
+import { FACE_KINDS } from './paint.js';
+
+const ALT_COLORS = ['#e63946', '#1d6fb8', '#43aa4e', '#ffb703', '#ef6f9c', '#7b5ea7', '#12a594', '#fb8500'];
+const ALT_LABELS = { BEACH: 'PEACH', SKI: 'SKY', LODGE: 'DODGE', FARM: 'HARM', PUMPKINS: 'PUMPKINZ',
+  LAB: 'CAB', '3·2·1': '3·2·9', SAFARI: 'SAFAR1', TEA: 'PEA', CAKE: 'LAKE', NOODLES: 'NOODLEZ',
+  SOUP: 'SOAP', EAT: 'CAT' };
+const APPEAR_KINDS = ['balloon', 'gift', 'cat', 'pigeon', 'mushroom', 'kite', 'dog', 'penguin'];
+
+export function makeMisprints(objects, count, r) {
+  const eligible = objects
+    .map((o, i) => ({ o, i }))
+    .filter(({ o }) => o.e && (RADII[o.k] || 30) * o.s >= 30);
+  // shuffle, then greedily keep misprints well spaced so hunts feel fair
+  for (let i = eligible.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
+  }
+  const chosen = [];
+  for (const cand of eligible) {
+    if (chosen.length >= count) break;
+    if (chosen.some((c) => Math.hypot(c.o.x - cand.o.x, c.o.y - cand.o.y) < 108)) continue;
+    chosen.push(cand);
+  }
+  for (const cand of eligible) { // top up if spacing was too strict
+    if (chosen.length >= count) break;
+    if (!chosen.includes(cand)) chosen.push(cand);
+  }
+  const types = [...DIFF_TYPES];
+  for (let i = types.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [types[i], types[j]] = [types[j], types[i]];
+  }
+  const copy = objects.map((o) => ({ ...o }));
+  const diffs = [];
+  chosen.forEach(({ o, i }, n) => {
+    let type = types[n % types.length];
+    if (type === 'face' && !FACE_KINDS.has(o.k)) type = 'colour';
+    if (type === 'sign' && !o.label) type = FACE_KINDS.has(o.k) ? 'face' : 'size';
+    if (type === 'vanish' && (o.k === 'person')) type = 'colour';
+    const d = { idx: i, type, kind: o.k, x: o.x, y: o.y - (RADII[o.k] || 30) * o.s * 0.55,
+      r: Math.max(34, (RADII[o.k] || 30) * o.s), found: false, by: null,
+      story: storyFor(type, o.k) };
+    const m = copy[i];
+    if (type === 'colour') {
+      const cur = m.c;
+      m.c = pick(r, ALT_COLORS.filter((c) => c !== cur));
+      if (m.k === 'person') m.c2 = pick(r, ALT_COLORS.filter((c) => c !== m.c2));
+    } else if (type === 'vanish') {
+      m.hidden = true;
+    } else if (type === 'move') {
+      const dx = (r() < 0.5 ? -1 : 1) * (44 + r() * 30);
+      m.x = Math.max(50, Math.min(528, m.x + dx));
+      d.x = (o.x + m.x) / 2; d.r = Math.abs(dx) / 2 + 36;
+    } else if (type === 'face') {
+      m.face = (o.face + 1 + Math.floor(r() * 3)) % 4;
+    } else if (type === 'sign') {
+      m.label = ALT_LABELS[o.label] || (o.label + '!');
+    } else if (type === 'size') {
+      m.s = o.s * 1.38;
+    } else if (type === 'appear') {
+      // the original object stays; an extra guest appears beside it on the copy
+      const kind = pick(r, APPEAR_KINDS);
+      const guest = { k: kind, x: Math.max(56, Math.min(522, o.x + (r() < 0.5 ? -78 : 78))),
+        y: kind === 'balloon' || kind === 'kite' ? Math.max(90, o.y - 130) : Math.min(502, o.y + 6),
+        s: 0.92, e: 0, face: 1, flip: 1, c: pick(r, ALT_COLORS), c2: '#ffb703', skin: '#f2c79b' };
+      copy.push(guest);
+      d.kind = kind; d.story = storyFor('appear', kind);
+      d.x = guest.x; d.y = guest.y - (RADII[kind] || 30) * 0.55; d.r = 42; d.guest = true;
+    }
+    diffs.push(d);
+  });
+  return { copy, diffs };
+}

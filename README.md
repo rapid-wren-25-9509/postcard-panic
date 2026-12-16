@@ -1,0 +1,25 @@
+# POSTCARD PANIC! — Spot the Misprints
+
+[![make.fun](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/c/best-spot-the-difference-game-20261216-0400)
+![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/rapid-wren-25-9509/postcard-panic/rank.svg)
+![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/rapid-wren-25-9509/postcard-panic/reward.svg)
+
+An entry for the make.fun bounty [Make the best spot the difference game](https://make.fun/c/best-spot-the-difference-game-20261216-0400).
+
+You are Sunnyvale's postmaster. A printing press has misprinted every postcard: the copy
+quietly differs from the original. Stamp every misprint before the mail truck leaves,
+with Pip the post pigeon keeping score.
+
+- 18 postcards across 6 destinations (Sunny Beach, Pine Peak, Pumpkin Farm, Rocket Bay,
+  Safari Savanna, Noodle Market), 177 misprints, 7 misprint types
+- 6 modes: Campaign, Rush Hour, Zen Post, Mirror Mail, Duel 2P, Rival Race vs Pip
+- Combo multipliers, hearts, hints, magnifier lens, blink comparator, grades, 14 medals,
+  and a casebook that tells the story of every misprint you stamp
+
+## Play
+
+Open `game/index.html` in a desktop browser, or serve locally with `node serve.ts`
+and open http://localhost:8080. Click a difference on either postcard.
+Keys: H hint, Z lens, B blink, P pause, M mute; in Duel 2P, player 2 uses arrows + Enter.
+
+Plain JavaScript canvas, no network, no assets — every postcard is drawn in code.
