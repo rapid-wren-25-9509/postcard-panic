@@ -10,10 +10,13 @@ You are Sunnyvale's postmaster. A printing press has misprinted every postcard: 
 quietly differs from the original. Stamp every misprint before the mail truck leaves,
 with Pip the post pigeon keeping score.
 
-- 18 postcards across 6 destinations (Sunny Beach, Coral Reef, Pine Peak, Desert Oasis,
-  Rocket Bay, Noodle Market), 177 misprints, 7 misprint types, golden postmark bonus
-- 6 modes: Campaign, Rush Hour, Zen Post, Mirror Mail, Duel 2P, Rival Race vs Pip
-- Combo multipliers, hearts, hints, magnifier lens, blink comparator, grades, 14 medals,
+- 36 postcards across 6 destinations (Sunny Beach, Coral Reef, Pine Peak, Desert Oasis,
+  Rocket Bay, Noodle Market) in morning and golden-hour printings, 342 misprints,
+  10 misprint types (colour, vanish, appear, move, swap, flip, face, sign, bigger,
+  smaller), golden postmark bonus
+- 7 modes: Campaign, Rush Hour, Zen Post, Mirror Mail, Duel 2P, Rival Race vs Pip,
+  and Name It! — name what the press did wrong after every find for +200
+- Combo multipliers, hearts, hints, magnifier lens, blink comparator, grades, 20 medals,
   and a casebook that tells the story of every misprint you stamp
 
 ## Play

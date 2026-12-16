@@ -3,7 +3,8 @@
 // plain static files a desktop browser loads offline (game/index.html and its ES modules, no
 // library and no network request). You are the misprint inspector at Postcard Panic Post: every
 // holiday postcard was printed twice and the echo copy quietly changed — spot every misprint
-// across 18 postcards, 177 misprints and 6 modes before the mail truck leaves. This program
+// across 36 postcards, 342 misprints, 10 misprint types and 7 modes (including
+// Name It!, where every find asks what the press did wrong) before the mail truck leaves. This program
 // hands the entry in: it copies game/ and screenshots/ from beside this file to /output and
 // writes /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
 //
@@ -20,7 +21,7 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-console.log('POSTCARD PANIC! handing in: 18 postcards, 177 misprints, 6 modes (best-spot-the-difference-game-20261216-0400)');
+console.log('POSTCARD PANIC! handing in: 36 postcards, 342 misprints, 10 types, 7 modes (best-spot-the-difference-game-20261216-0400)');
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });

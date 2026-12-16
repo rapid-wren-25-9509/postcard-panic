@@ -1,6 +1,8 @@
-// POSTCARD PANIC! — the 18 postcards. Each builder returns a list of drawn objects
-// in panel-local coordinates (578x512). The misprint engine mutates a copy of this
+// POSTCARD PANIC! — the 36 postcards. Each builder returns a list of drawn objects
+// in panel-local coordinates (578x522). The misprint engine mutates a copy of this
 // list for the right-hand postcard, so every difference is fair and clickable.
+// Cards 4-6 of each destination are the golden-hour printing: the whole
+// composition mirrors, a new guest joins the cast, and the light turns warm.
 import { pick } from './config.js';
 
 const o = (k, x, y, s = 1, extra = {}) => ({ k, x, y, s, e: 1, face: 0, flip: 1, ...extra });
@@ -200,8 +202,40 @@ function market(r, v) {
 }
 
 const BUILDERS = { beach, reef, peak, oasis, rocket: rocketBay, market };
+
+// The golden-hour guest: one extra large character or animal per destination
+// joins cards 4-6, so the second printing is a new scene, not a recolour.
+function goldenGuest(destId, v, r) {
+  const at = [[128, 496], [452, 492], [289, 504]][v - 3];
+  switch (destId) {
+    case 'beach':  return [person(r, at[0], at[1], 1.05, 'grandma'), o('dog', 492, 498, 1.0, { c: '#ffffff' })];
+    case 'reef':   return [o('turtle', 452, 330, 1.05, { c: '#12a594', c2: '#ef6f9c', flip: -1 }), o('pearl', 120, 504, 1.0)];
+    case 'peak':   return [o('penguin', at[0], 500, 1.15), person(r, 470, 494, 1.0, 'grandma')];
+    case 'oasis':  return [o('camel', 452, 492, 1.05, { c: '#c98d54', flip: -1 }), o('gift', 128, 502, 1.0, { c: '#7b5ea7', c2: '#ffd23f' })];
+    case 'rocket': return [o('dog', at[0], 498, 1.05, { c: '#ffffff' }), o('planet', 470, 150, 0.9, { c: '#12a594', c2: '#ffb703' })];
+    default:       return [o('cat', at[0], 498, 1.1, { c: '#26324a' }), person(r, 470, 492, 1.0, 'grandma')];
+  }
+}
+
 export function buildScene(destId, variant, r) {
-  return BUILDERS[destId](r, variant);
+  const v = variant % 6;
+  let list = BUILDERS[destId](r, v % 3);
+  if (v >= 3) {
+    // golden-hour printing: mirror the composition, then add the guest
+    list = list.map((ob) => ({ ...ob, x: 578 - ob.x, flip: -(ob.flip || 1) }));
+    list.push(...goldenGuest(destId, v, r));
+  }
+  // Declutter: keep two of every three scattered props so the large cast
+  // reads first, and lift the bunting to a festival border along the top
+  // instead of a stripe across everybody's faces.
+  let scatterSeen = 0;
+  list = list.filter((ob) => {
+    if (ob.e) return true;
+    scatterSeen++;
+    return scatterSeen % 3 !== 0;
+  });
+  for (const ob of list) if (ob.k === 'bunting') ob.y = 72;
+  return list;
 }
 
 // Hit radius (panel px at scale 1) per kind — generous so finds feel fair.

@@ -1,13 +1,19 @@
-// POSTCARD PANIC! — frame rendering: postcard panels, spine counter, HUD.
-import { W, H, PANEL, PAL, DESTINATIONS, MODES, clamp } from './config.js';
+// POSTCARD PANIC! — frame rendering: full-bleed postcard panels, seam
+// counter badge with Pip on top, HUD, and the Name It! quiz banner.
+import { W, H, PANEL, SCENE_W, SCENE_H, SX, SY, PAL, DESTINATIONS, MODES, clamp } from './config.js';
 import { paintObject } from './paint.js';
+import { QUIZ_LABELS } from './quiz.js';
 
 export const BUTTONS = [
-  { id: 'hint',  label: '💡 HINT',  key: 'H', x: 872,  y: 646, w: 124, h: 56 },
-  { id: 'lens',  label: '🔍 LENS',  key: 'Z', x: 1006, y: 646, w: 124, h: 56 },
-  { id: 'blink', label: '👁 BLINK', key: 'B', x: 872,  y: 592, w: 124, h: 46 },
-  { id: 'pause', label: '⏸ PAUSE', key: 'P', x: 1006, y: 592, w: 124, h: 46 },
+  { id: 'blink', label: '👁 BLINK', key: 'B', x: 724,  y: 622, w: 262, h: 42 },
+  { id: 'pause', label: '⏸ PAUSE', key: 'P', x: 996,  y: 622, w: 262, h: 42 },
+  { id: 'hint',  label: '💡 HINT',  key: 'H', x: 724,  y: 670, w: 262, h: 42 },
+  { id: 'lens',  label: '🔍 LENS',  key: 'Z', x: 996,  y: 670, w: 262, h: 42 },
 ];
+// Name It! answer buttons, drawn as a banner over the panels' lower edge.
+export const QUIZ_BTNS = [0, 1, 2].map((i) => ({
+  i, x: 252 + i * 268, y: 500, w: 252, h: 52,
+}));
 export const panelX = (side) => (side === 0 ? PANEL.lx : PANEL.rx);
 
 export function rr(g, x, y, w, h, r, fill, stroke) {
@@ -80,7 +86,7 @@ function backdrop(g, dest) {
     for (let i = 0; i < 26; i++) circ(g, (i * 67) % PANEL.w, 486 + (i * 29) % 30, 3, 'rgba(201,162,39,.55)');
   } else if (dest.id === 'rocket') {
     hill(368, 36, '#a5d6a7'); hill(414, 18, '#81c784');
-    g.fillStyle = '#cfd8dc'; g.fillRect(0, 428, PANEL.w, 84);
+    g.fillStyle = '#cfd8dc'; g.fillRect(0, 428, PANEL.w, PANEL.h - 428);
     g.fillStyle = '#90a4ae'; g.fillRect(0, 428, PANEL.w, 10);
     g.fillStyle = '#fff9c4';
     for (let x = 16; x < PANEL.w; x += 74) g.fillRect(x, 464, 42, 9);
@@ -89,7 +95,7 @@ function backdrop(g, dest) {
     g.beginPath(); g.arc(168, 452, 74, 0, Math.PI * 2); g.stroke();
   } else if (dest.id === 'oasis') {
     hill(356, 52, '#f0d48a'); hill(418, 30, '#e8c97a');
-    g.fillStyle = '#f7dc9a'; g.fillRect(0, 440, PANEL.w, 82);
+    g.fillStyle = '#f7dc9a'; g.fillRect(0, 440, PANEL.w, PANEL.h - 440);
     g.strokeStyle = 'rgba(201,162,39,.65)'; g.lineWidth = 5; g.lineCap = 'round';
     for (let row = 0; row < 3; row++)
       for (let x = 30 + (row % 2) * 46; x < PANEL.w; x += 96) {
@@ -112,7 +118,7 @@ function backdrop(g, dest) {
     }
     g.fillStyle = '#ffe9a8';
     for (let i = 0; i < 14; i++) g.fillRect(24 + (i % 7) * 80, 268 + Math.floor(i / 7) * 62, 26, 32);
-    g.fillStyle = '#d98e5f'; g.fillRect(0, 412, PANEL.w, 100);
+    g.fillStyle = '#d98e5f'; g.fillRect(0, 412, PANEL.w, PANEL.h - 412);
     g.strokeStyle = 'rgba(138,90,51,.55)'; g.lineWidth = 4;
     for (let row = 0; row < 3; row++)
       for (let x = 10 + (row % 2) * 30; x < PANEL.w; x += 62) {
@@ -160,12 +166,13 @@ function drawPanel(g, G, side, t) {
   g.beginPath(); g.roundRect(x, y, PANEL.w, PANEL.h, 12); g.clip();
   g.translate(x, y);
   backdrop(g, G.dest);
+  g.scale(SX, SY);
   for (const o of objects) if (!o.hidden) paintObject(g, o);
   for (const d of G.diffs) if (d.found)
-    stampRing(g, d.x, d.y, Math.min(58, d.r), t - (d.foundAt || 0),
+    stampRing(g, d.x, d.y, Math.min(46, d.r), t - (d.foundAt || 0),
       d.by === 'pip' ? '#7b5ea7' : d.by === 'p2' ? '#1d6fb8' : '#e63946');
   if (G.hintDiff && !G.hintDiff.found) {
-    const pulse = 40 + Math.sin(t * 7) * 9;
+    const pulse = 34 + Math.sin(t * 7) * 8;
     g.beginPath(); g.arc(G.hintDiff.x, G.hintDiff.y, pulse, 0, Math.PI * 2);
     g.lineWidth = 6; g.strokeStyle = '#ffb703'; g.setLineDash([12, 9]); g.stroke();
     g.setLineDash([]);
@@ -175,12 +182,12 @@ function drawPanel(g, G, side, t) {
   if (G.postmark && !G.postmark.diff.found) {
     const d = G.postmark.diff, pulse = 1 + Math.sin(t * 6) * 0.08;
     g.save(); g.translate(d.x, d.y); g.rotate(-0.2); g.scale(pulse, pulse);
-    g.beginPath(); g.arc(0, 0, 52, 0, Math.PI * 2);
-    g.lineWidth = 7; g.strokeStyle = '#ffb703'; g.stroke();
-    g.beginPath(); g.arc(0, 0, 41, 0, Math.PI * 2);
+    g.beginPath(); g.arc(0, 0, 43, 0, Math.PI * 2);
+    g.lineWidth = 6; g.strokeStyle = '#ffb703'; g.stroke();
+    g.beginPath(); g.arc(0, 0, 34, 0, Math.PI * 2);
     g.lineWidth = 3; g.stroke();
-    txt(g, '★ POSTMARK ★', 0, -60, 15, '#ffb703');
-    txt(g, '+300', 0, 62, 19, '#ffb703');
+    txt(g, '★ POSTMARK ★', 0, -52, 14, '#b8860b');
+    txt(g, '+300', 0, 54, 18, '#b8860b');
     g.restore();
   }
   g.restore();
@@ -192,12 +199,6 @@ function drawPanel(g, G, side, t) {
   txt(g, G.dest.icon, 0, -6, 26, '#ffffff');
   txt(g, '25¢ POST', 0, 21, 12, PAL.ink);
   g.restore();
-  g.save(); g.translate(x + 18, y + PANEL.h - 96); g.rotate(-0.03);
-  g.fillStyle = 'rgba(255,247,230,.92)';
-  g.beginPath(); g.roundRect(0, -15, 196, 30, 8); g.fill();
-  g.lineWidth = 2.5; g.strokeStyle = PAL.ink; g.stroke();
-  txt(g, `✎ Wish you were here!`, 98, 1, 15, '#5a3d99');
-  g.restore();
   // label tab
   const label = blinkShowOriginal ? '👁 BLINK!' : isCopy ? 'MISPRINT?' : 'ORIGINAL';
   const lw = label.length * 11 + 30;
@@ -206,55 +207,64 @@ function drawPanel(g, G, side, t) {
   txt(g, label, tx + lw / 2, y + PANEL.h - 28, 17, '#ffffff');
 }
 
-function drawSpine(g, G, t) {
-  const cx = 640;
-  rr(g, 596, PANEL.y, 88, PANEL.h, 20, 'rgba(23,58,94,.92)', '#ffb703');
-  // Pip the post pigeon on duty
-  const bob = Math.sin(t * 3.2) * 4;
-  paintObject(g, { k: 'pigeon', x: cx - 4, y: 168 + bob, s: 0.92, face: 0, flip: 1 });
-  txt(g, 'PIP', cx, 212, 15, '#ffedb8');
-  // huge remaining counter
+// The seam badge: panels run full-bleed and the remaining counter is one
+// huge gold badge straddling the seam at the bottom, Pip perched on top,
+// found pips arcing over it. Nothing tall and thin steals panel width.
+function drawSeamBadge(g, G, t) {
+  const cx = 640, cy = 618;
   const left = G.diffs.filter((d) => !d.found).length;
-  circ(g, cx, 268, 41, '#ffb703', PAL.ink);
-  circ(g, cx, 268, 33, '#ffd23f');
-  txt(g, String(left), cx, 262, 42, PAL.ink);
-  txt(g, 'LEFT', cx, 290, 14, PAL.ink);
-  txt(g, `of ${G.diffs.length}`, cx, 316, 15, '#ffedb8');
-  // found pips column
+  const bob = Math.sin(t * 3.2) * 4;
+  circ(g, cx, cy - 94 + bob, 42, 'rgba(255,247,230,.95)', PAL.ink);
+  paintObject(g, { k: 'pigeon', x: cx - 2, y: cy - 86 + bob, s: 1.0, face: 0, flip: 1 });
+  // found pips arc over the badge
   G.diffs.forEach((d, i) => {
-    const px = cx - 17 + (i % 2) * 34, py = 342 + Math.floor(i / 2) * 30;
-    circ(g, px, py, 12, d.found ? '#43aa4e' : 'rgba(255,255,255,.16)',
-      d.found ? PAL.ink : 'rgba(255,255,255,.5)');
-    if (d.found) txt(g, '✓', px, py + 1, 14, '#ffffff');
+    const a = Math.PI * (1.08 + 0.84 * (G.diffs.length === 1 ? 0.5 : i / (G.diffs.length - 1)));
+    const px = cx + Math.cos(a) * 66, py = cy + Math.sin(a) * 66;
+    circ(g, px, py, 11, d.found ? '#43aa4e' : 'rgba(255,247,230,.9)', PAL.ink);
+    if (d.found) txt(g, '✓', px, py + 1, 13, '#ffffff');
   });
+  circ(g, cx, cy, 54, '#ffb703', PAL.ink);
+  circ(g, cx, cy, 45, '#ffd23f');
+  txt(g, String(left), cx, cy - 12, 52, PAL.ink);
+  txt(g, `LEFT of ${G.diffs.length}`, cx, cy + 24, 15, PAL.ink);
   if (G.postmark && !G.postmark.diff.found) {
     const secs = Math.max(0, Math.ceil(G.postmark.until - t));
-    rr(g, cx - 40, 500, 80, 40, 12, '#ffb703', PAL.ink);
-    txt(g, '★ +300', cx, 514, 16, PAL.ink);
-    txt(g, `${secs}s`, cx, 532, 13, PAL.ink);
-  } else {
-    txt(g, '★ postmark', cx, 512, 13, '#ffedb8');
-    txt(g, 'bonus soon', cx, 530, 12, 'rgba(255,237,184,.75)', 'center', 700);
+    rr(g, cx - 62, cy + 58, 124, 30, 15, '#ffb703', PAL.ink);
+    txt(g, `★ +300 · ${secs}s`, cx, cy + 74, 16, PAL.ink);
   }
   if (G.mode === 'rival' || G.mode === 'duel') {
     const a = G.mode === 'rival' ? G.youFound : G.p1Found;
     const b = G.mode === 'rival' ? G.pipFound : G.p2Found;
-    txt(g, G.mode === 'rival' ? 'YOU' : 'P1', cx - 20, 548, 15, '#7ee8c7');
-    txt(g, String(a), cx + 22, 548, 24, '#ffffff');
-    txt(g, G.mode === 'rival' ? 'PIP' : 'P2', cx - 20, 578, 15, '#ffb3c1');
-    txt(g, String(b), cx + 22, 578, 24, '#ffffff');
+    const pill = (x, label, n, color) => {
+      rr(g, x - 62, 132, 124, 40, 20, color, PAL.ink);
+      txt(g, `${label}  ${n}`, x, 153, 22, '#ffffff');
+    };
+    pill(548, G.mode === 'rival' ? 'YOU' : 'P1', a, '#12a594');
+    pill(732, G.mode === 'rival' ? 'PIP' : 'P2', b, '#7b5ea7');
   }
+}
+
+// Name It! banner: name what the press did, three big choices, clock running.
+function drawQuiz(g, G, t) {
+  if (!G.quiz) return;
+  rr(g, 232, 452, 816, 112, 20, 'rgba(23,58,94,.97)', '#ffb703');
+  txt(g, '❓ NAME THAT MISPRINT!  +200', 640, 478, 26, '#ffd23f');
+  QUIZ_BTNS.forEach((b, i) => {
+    rr(g, b.x, b.y, b.w, b.h, 16, '#fff7e6', PAL.ink);
+    txt(g, QUIZ_LABELS[G.quiz.choices[i]], b.x + b.w / 2, b.y + b.h / 2 + 1, 20, PAL.ink);
+  });
+  void t;
 }
 
 function drawTopBar(g, G, t) {
   rr(g, 8, 6, W - 16, 60, 16, 'rgba(23,58,94,.95)', '#ffb703');
   txt(g, '✉ POSTCARD PANIC!', 22, 27, 25, '#ffffff', 'left');
-  txt(g, '18 postcards · 177 misprints · ★ bonus', 22, 50, 14, '#ffedb8', 'left', 700);
+  txt(g, '36 postcards · 342 misprints · 10 types', 22, 50, 14, '#ffedb8', 'left', 700);
   const mode = MODES.find((m) => m.id === G.mode);
-  rr(g, 330, 14, 150, 44, 22, '#e63946', PAL.ink);
-  txt(g, mode ? mode.name : '', 405, 37, 18, '#ffffff');
-  txt(g, `${G.cardIndex + 1}/18 · ${G.cardName}`, 640, 26, 21, '#ffffff');
-  txt(g, `${G.dest.icon} ${G.dest.name} · best ${G.best.toLocaleString()}`, 640, 50, 14, '#ffedb8', 'center', 700);
+  rr(g, 348, 14, 150, 44, 22, '#e63946', PAL.ink);
+  txt(g, mode ? mode.name : '', 423, 37, 18, '#ffffff');
+  txt(g, `${G.cardIndex + 1}/36 · ${G.cardName}`, 648, 26, 21, '#ffffff');
+  txt(g, `${G.dest.icon} ${G.dest.name} · best ${G.best.toLocaleString()}`, 648, 50, 14, '#ffedb8', 'center', 700);
   // mail-truck timer
   const frac = G.timeLimit ? clamp(G.timeLeft / G.timeLimit, 0, 1) : 1;
   rr(g, 830, 38, 150, 17, 8, 'rgba(255,255,255,.22)');
@@ -270,29 +280,30 @@ function drawTopBar(g, G, t) {
 }
 
 function drawBottom(g, G, t) {
-  rr(g, 8, 592, 856, 120, 16, 'rgba(23,58,94,.95)', '#ffb703');
-  txt(g, '📖 CASEBOOK', 28, 614, 15, '#ffedb8', 'left');
+  // casebook left, big tool buttons right, seam badge straddling the middle
+  rr(g, 8, 620, 552, 92, 16, 'rgba(23,58,94,.95)', '#ffb703');
+  txt(g, '📖 CASEBOOK', 28, 640, 15, '#ffedb8', 'left');
   const cb = G.casebook || 'Stamp every misprint before the mail truck leaves!';
-  txt(g, cb, 28, 644, cb.length > 40 ? 19 : 23, '#ffffff', 'left');
-  txt(g, G.subline || 'Click a difference on either postcard · H hint · Z lens · B blink · P pause · M mute',
-    28, 676, 15, '#bfe3ff', 'left', 700);
-  // destination stamp dots: 18 cards
-  for (let i = 0; i < 18; i++) {
-    const dx = 560 + (i % 9) * 33, dy = 618 + Math.floor(i / 9) * 42;
-    const done = G.grades[i];
-    circ(g, dx, dy, 14, done ? '#ffb703' : i === G.cardIndex ? '#e63946' : 'rgba(255,255,255,.16)',
-      done || i === G.cardIndex ? PAL.ink : 'rgba(255,255,255,.45)');
-    txt(g, done || String(i + 1), dx, dy + 1, done ? 15 : 12, done ? PAL.ink : '#ffffff');
-  }
+  txt(g, cb, 28, 668, cb.length > 32 ? 18 : 23, '#ffffff', 'left');
+  txt(g, G.subline || 'Click a difference on either postcard',
+    28, 696, 14, '#bfe3ff', 'left', 700);
+  // destination progress: six stamps, cards done of six in each
+  DESTINATIONS.forEach((dest, i) => {
+    const done = G.grades.slice(i * 6, i * 6 + 6).filter(Boolean).length;
+    const x = 424 + (i % 3) * 52, y = 642 + Math.floor(i / 3) * 40;
+    circ(g, x, y, 17, done === 6 ? '#ffb703' : i === Math.floor(G.cardIndex / 6) ? '#e63946' : 'rgba(255,255,255,.16)',
+      PAL.ink);
+    txt(g, dest.icon, x, y - 6, 14, done === 6 ? PAL.ink : '#ffffff');
+    txt(g, `${done}/6`, x, y + 9, 11, done === 6 ? PAL.ink : '#ffedb8');
+  });
   for (const b of BUTTONS) {
     const active = (b.id === 'lens' && G.lensOn) || (b.id === 'blink' && G.blinkOn);
     rr(g, b.x, b.y, b.w, b.h, 14, active ? '#ffb703' : '#1d6fb8', PAL.ink);
-    txt(g, b.label, b.x + b.w / 2 - 8, b.y + b.h / 2, 19, active ? PAL.ink : '#ffffff');
+    txt(g, b.label, b.x + b.w / 2 - 8, b.y + b.h / 2 + 1, 20, active ? PAL.ink : '#ffffff');
     circ(g, b.x + b.w - 17, b.y + 17, 11, 'rgba(255,255,255,.9)');
     txt(g, b.key, b.x + b.w - 17, b.y + 18, 12, PAL.ink);
   }
-  if (G.mode === 'hint' || G.hintsLeft !== undefined)
-    txt(g, `x${G.mode === 'zen' ? '∞' : G.hintsLeft}`, 872 + 124 - 20, 646 + 56 - 13, 14, '#ffedb8');
+  txt(g, `x${G.mode === 'zen' ? '∞' : G.hintsLeft}`, 724 + 262 - 54, 670 + 42 - 12, 14, '#ffedb8');
   void t;
 }
 
@@ -311,10 +322,11 @@ export function drawGame(g, G, t) {
   if (G.shake > 0) g.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
   drawPanel(g, G, 0, t);
   drawPanel(g, G, 1, t);
-  drawSpine(g, G, t);
+  drawSeamBadge(g, G, t);
   g.restore();
   drawTopBar(g, G, t);
   drawBottom(g, G, t);
+  drawQuiz(g, G, t);
   // big centre callout
   if (G.callout && t < G.calloutUntil) {
     const elapsed = t - (G.calloutAt || t);
@@ -328,12 +340,12 @@ export function drawGame(g, G, t) {
   // magnifier lens: real zoom of the panel under the cursor
   if (G.lensOn && G.mouse) {
     const side = G.mouse.x < 640 ? 0 : 1;
-    const px = panelX(side), lx = G.mouse.x - px, ly = G.mouse.y - PANEL.y;
-    if (lx > 0 && lx < PANEL.w && ly > 0 && ly < PANEL.h) {
+    const px = panelX(side), lx = (G.mouse.x - px) / SX, ly = (G.mouse.y - PANEL.y) / SY;
+    if (lx > 0 && lx < SCENE_W && ly > 0 && ly < SCENE_H) {
       const R = 96, zoom = 1.9;
       g.save();
       g.beginPath(); g.arc(G.mouse.x, G.mouse.y, R, 0, Math.PI * 2); g.clip();
-      g.translate(G.mouse.x, G.mouse.y); g.scale(zoom, zoom); g.translate(-lx, -ly);
+      g.translate(G.mouse.x, G.mouse.y); g.scale(zoom * SX, zoom * SY); g.translate(-lx, -ly);
       const isCopy = (side === 1) !== G.swapped;
       backdrop(g, G.dest);
       for (const o of (isCopy ? G.copyObjects : G.objects)) if (!o.hidden) paintObject(g, o);

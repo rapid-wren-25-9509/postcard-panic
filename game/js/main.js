@@ -1,8 +1,9 @@
 // POSTCARD PANIC! — game state, modes, input, timers, rival Pip, duel cursors.
-import { W, H, PANEL, DESTINATIONS, DIFF_COUNTS, MEDALS, rng, clamp } from './config.js';
+import { W, H, PANEL, SX, SY, CARD_COUNT, DESTINATIONS, GOLDEN_SKY, DIFF_COUNTS, MEDALS, rng, clamp } from './config.js';
 import { buildScene } from './scenes.js';
 import { makeMisprints } from './differences.js';
-import { drawGame, BUTTONS, panelX } from './render.js';
+import { drawGame, BUTTONS, QUIZ_BTNS, panelX } from './render.js';
+import { makeQuiz } from './quiz.js';
 import { drawTitle, drawResults, MODE_CARDS, START_BTN, RESULT_BTNS } from './screens.js';
 import { sfx } from './audio.js';
 
@@ -18,12 +19,13 @@ const G = {
   score: 0, combo: 1, streak: 0, hearts: 3, hintsLeft: 3, hintDiff: null, hintUntil: 0,
   timeLeft: 120, timeLimit: 120, best: Number(localStorage.getItem('postcard-panic-best') || 0),
   casebook: '', subline: '', callout: '', calloutUntil: 0, calloutColor: '#e63946',
-  grades: Array(18).fill(null), medals: new Set(JSON.parse(localStorage.getItem('postcard-panic-medals') || '[]')),
+  grades: Array(CARD_COUNT).fill(null), medals: new Set(JSON.parse(localStorage.getItem('postcard-panic-medals') || '[]')),
   particles: [], wrongMark: null, shake: 0, lensOn: false, blinkOn: false, mouse: null,
   p2: { x: 900, y: 340 }, youFound: 0, pipFound: 0, p1Found: 0, p2Found: 0,
   wrong: 0, hintsUsed: 0, bestStreak: 0, comboBest: 1, lastFindAt: 0,
   pipNextAt: 0, swapNextAt: 0, staged: false, result: null,
   postmark: null, postmarkNextAt: 0, postmarksHit: 0,
+  quiz: null, quizRight: 0,
   dailySeed: Math.floor(Date.now() / 86400000) % 100000,
 };
 
@@ -42,27 +44,32 @@ function burst(x, y, n = 16) {
 }
 
 export function setupScene(cardIndex) {
-  G.cardIndex = ((cardIndex % 18) + 18) % 18;
-  G.dest = DESTINATIONS[Math.floor(G.cardIndex / 3)];
-  G.cardName = G.dest.cards[G.cardIndex % 3];
+  G.cardIndex = ((cardIndex % CARD_COUNT) + CARD_COUNT) % CARD_COUNT;
+  const baseDest = DESTINATIONS[Math.floor(G.cardIndex / 6)];
+  const variant = G.cardIndex % 6;
+  // cards 4-6 are the golden-hour printing of each destination
+  G.dest = variant >= 3 ? { ...baseDest, sky: GOLDEN_SKY[baseDest.id] } : baseDest;
+  G.cardName = baseDest.cards[variant];
   const r = rng(20261216 + G.cardIndex * 131);
-  G.objects = buildScene(G.dest.id, G.cardIndex % 3, r);
+  G.objects = buildScene(baseDest.id, variant, r);
   const made = makeMisprints(G.objects, DIFF_COUNTS[G.cardIndex], r);
   G.copyObjects = made.copy; G.diffs = made.diffs;
   G.swapped = false; G.hintDiff = null; G.blinkOn = false; G.lensOn = false;
   G.hearts = 3; G.hintsLeft = 3; G.streak = 0; G.combo = 1;
   G.wrong = 0; G.hintsUsed = 0; G.bestStreak = 0; G.comboBest = 1;
   G.youFound = 0; G.pipFound = 0; G.p1Found = 0; G.p2Found = 0;
-  G.timeLimit = G.mode === 'zen' ? 0 : G.mode === 'rush' ? 90 : 120;
+  G.timeLimit = G.mode === 'zen' ? 0 : G.mode === 'rush' ? 90 : G.mode === 'nameit' ? 150 : 120;
   G.timeLeft = G.timeLimit;
   G.pipNextAt = now() + 12; G.swapNextAt = now() + 20;
-  G.postmark = null; G.postmarkNextAt = now() + 9;
+  G.postmark = null; G.postmarkNextAt = now() + 9; G.postmarksHit = 0;
+  G.quiz = null; G.quizRight = 0;
   G.casebook = `${G.dest.icon} ${G.cardName}: stamp ${G.diffs.length} misprints!`;
   G.subline = G.mode === 'duel'
-    ? 'P1 mouse · P2 arrows + Enter · first to stamp the most wins'
-    : G.mode === 'rival' ? 'Race Pip the Pigeon — he stamps one every few seconds!'
-    : G.mode === 'mirror' ? 'Careful: the postcards swap sides every 20 seconds!'
-    : 'Click a difference on either postcard · H hint · Z lens · B blink · P pause · M mute';
+    ? 'P1 mouse · P2 arrows + Enter'
+    : G.mode === 'rival' ? 'Race Pip — he stamps one every few seconds!'
+    : G.mode === 'mirror' ? 'Careful: postcards swap sides every 20s!'
+    : G.mode === 'nameit' ? 'Name what the press did wrong for +200!'
+    : 'Click a difference · H hint · Z lens · B blink';
   status.textContent = `${G.cardName}. Find ${G.diffs.length} differences.`;
 }
 
@@ -105,6 +112,10 @@ function findDiff(d, by, sx, sy) {
     if (sx !== undefined) burst(sx, sy, G.combo >= 3 ? 26 : 16);
   }
   status.textContent = `${d.story} ${leftCount()} left.`;
+  if (G.mode === 'nameit' && by === 'you' && leftCount() > 0) {
+    G.quiz = makeQuiz(d.type, 777000 + G.cardIndex * 97 + G.youFound * 13);
+    G.casebook = '❓ Name that misprint for +200!';
+  }
   if (leftCount() === 0) finishCard(true);
 }
 
@@ -141,8 +152,15 @@ function finishCard(won) {
   award('Flawless', won && G.wrong === 0);
   award('Speed Post', won && G.timeLimit && G.timeLeft >= G.timeLimit * 0.45);
   award(['Beach Ace', 'Reef Ranger', 'Peak Pro', 'Oasis Ace', 'Rocket Star', 'Market Master']
-    [Math.floor(G.cardIndex / 3)], won && (grade === 'S' || grade === 'A'));
+    [Math.floor(G.cardIndex / 6)], won && (grade === 'S' || grade === 'A'));
   award('Pip Beater', G.mode === 'rival' && G.youFound > G.pipFound);
+  award('Golden Postmark', G.postmarksHit > 0);
+  award('Name Spotter', G.quizRight >= 5);
+  award('Mirror Master', won && G.mode === 'mirror');
+  award('Duel Winner', G.mode === 'duel' && G.p1Found > G.p2Found);
+  award('Zen Master', won && G.mode === 'zen' && G.wrong === 0);
+  award('World Tour', DESTINATIONS.every((_, i) =>
+    G.grades.slice(i * 6, i * 6 + 6).some((x) => x)));
   award('Postcard Legend', G.grades.every((x) => x));
   const newMedals = [...G.medals].filter((m) => !before.has(m));
   localStorage.setItem('postcard-panic-medals', JSON.stringify([...G.medals]));
@@ -167,8 +185,8 @@ function useHint() {
 
 function clickPanel(x, y, by = 'you') {
   for (const side of [0, 1]) {
-    const px = panelX(side), lx = x - px, ly = y - PANEL.y;
-    if (lx < 0 || lx > PANEL.w || ly < 0 || ly > PANEL.h) continue;
+    const px = panelX(side), lx = (x - px) / SX, ly = (y - PANEL.y) / SY;
+    if (lx < 0 || lx > 578 || ly < 0 || ly > 522) continue;
     let best = null, bestDist = 1e9;
     for (const d of G.diffs) {
       if (d.found) continue;
@@ -209,6 +227,24 @@ canvas.addEventListener('pointerdown', (ev) => {
   }
   if (G.screen === 'pause') { G.screen = 'play'; return; }
   if (G.screen !== 'play') return;
+  if (G.quiz) {
+    for (const b of QUIZ_BTNS) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+      if (b.i === G.quiz.answer) {
+        G.score += 200; G.quizRight++;
+        G.casebook = '✅ Named it! +200 — the press confesses.';
+        callout('NAMED IT! +200', '#43aa4e');
+        burst(x, y, 22); sfx.stamp(3);
+      } else {
+        G.score = Math.max(0, G.score - 100); G.streak = 0; G.combo = 1;
+        G.casebook = '❌ Wrong name! The press stays silent.';
+        callout('WRONG NAME!', '#26324a');
+        sfx.wrong();
+      }
+      G.quiz = null;
+      return;
+    }
+    return; // name it first: the hunt waits, the clock does not
+  }
   for (const b of BUTTONS) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
     if (b.id === 'hint') useHint();
     if (b.id === 'lens') G.lensOn = !G.lensOn;
@@ -298,38 +334,43 @@ function frame() {
 
 // --- staged screenshots (?shot=1..4): real renders, peak moments -------------
 function stage(shot) {
-  G.staged = true; G.best = 12400;
+  G.staged = true; G.best = 24800;
   const mark = (n, by = 'you') => {
     G.diffs.slice(0, n).forEach((d) => { d.found = true; d.by = by; d.foundAt = now() - 2; });
   };
   if (shot === 1) {
-    G.mode = 'campaign'; setupScene(4); mark(5);
-    G.score = 3900; G.combo = 5; G.streak = 6; G.timeLeft = 68; G.youFound = 5;
-    G.postmark = { diff: G.diffs.slice(5).find((d) => d.kind === 'octopus' || d.kind === 'fish') || G.diffs[7], until: now() + 7 };
+    // cover: warm Crab Parade, five stamped, golden postmark live
+    G.mode = 'campaign'; setupScene(2); mark(5);
+    G.score = 4900; G.combo = 5; G.streak = 6; G.timeLeft = 74; G.youFound = 5;
+    G.grades = ['S', 'A', null, null, null, null, ...Array(30).fill(null)];
+    G.postmark = { diff: G.diffs[6], until: now() + 7 };
     G.casebook = `✉ ${G.diffs[4].story}`;
-    callout('STAMPED! 4 LEFT', '#e63946', 999);
+    callout(`STAMPED! ${G.diffs.length - 5} LEFT`, '#e63946', 999);
   } else if (shot === 2) {
-    G.mode = 'rival'; setupScene(13); mark(4); mark(0);
-    G.diffs.slice(4, 7).forEach((d) => { d.found = true; d.by = 'pip'; d.foundAt = now() - 2; });
-    G.score = 3400; G.combo = 2; G.timeLeft = 18; G.youFound = 4; G.pipFound = 3;
-    G.hintDiff = G.diffs[7]; G.hintUntil = now() + 999; G.hintsLeft = 2;
+    // rival race at Rocket Bay, hint ring pulsing, truck nearly gone
+    G.mode = 'rival'; setupScene(25); mark(3);
+    G.diffs.slice(3, 5).forEach((d) => { d.found = true; d.by = 'pip'; d.foundAt = now() - 2; });
+    G.score = 3400; G.combo = 2; G.timeLeft = 18; G.youFound = 3; G.pipFound = 2;
+    G.hintDiff = G.diffs[5]; G.hintUntil = now() + 999; G.hintsLeft = 2;
+    G.grades = [...Array(24).fill('A'), 'S', null, null, null, null, null, ...Array(6).fill(null)];
     G.casebook = '🐦 Pip stamped one! The rocket changed colour!';
     callout('🚚 18 SECONDS!', '#e63946', 999);
   } else if (shot === 3) {
-    G.mode = 'campaign'; setupScene(17); mark(9);
-    G.score = 7650; G.combo = 5; G.streak = 7; G.timeLeft = 46; G.youFound = 9;
-    const d = G.diffs.slice(9).find((x) => x.y < 350) || G.diffs[9];
-    G.lensOn = true;
-    G.mouse = { x: panelX(1) + d.x, y: PANEL.y + d.y };
-    G.casebook = `✉ ${G.diffs[8].story}`;
+    // Name It! at the golden-hour oasis: quiz banner over a late card
+    G.mode = 'nameit'; setupScene(23); mark(8);
+    G.score = 9650; G.combo = 5; G.streak = 7; G.timeLeft = 86; G.youFound = 8;
+    G.quizRight = 6;
+    G.quiz = makeQuiz(G.diffs[7].type, 777000 + 23 * 97 + 8 * 13);
+    G.grades = [...Array(23).fill('A'), null, ...Array(12).fill(null)];
+    G.casebook = '❓ Name that misprint for +200!';
     callout('COMBO x5! 🔥', '#fb8500', 999);
   } else if (shot === 4) {
-    G.mode = 'campaign'; setupScene(17); mark(12);
-    G.score = 13220; G.timeLeft = 64; G.youFound = 12;
-    G.grades = ['S', 'A', 'S', 'B', 'A', 'S', 'A', 'B', 'S', 'A', 'S', 'B', 'A', 'S', 'S', 'A', 'S', 'S'];
-    G.medals = new Set(MEDALS.slice(0, 13));
+    G.mode = 'nameit'; setupScene(35); mark(12);
+    G.score = 18920; G.timeLeft = 64; G.youFound = 12; G.quizRight = 11;
+    G.grades = Array.from({ length: 36 }, (_, i) => ['S', 'A', 'S', 'B', 'A', 'S'][i % 6]);
+    G.medals = new Set(MEDALS.slice(0, 19));
     G.result = { won: true, grade: 'S', stars: 5, found: 12, wrong: 0, hintsUsed: 0,
-      bestStreak: 9, comboBest: 5, newMedals: ['Market Master', 'Sharp Eyes'] };
+      bestStreak: 12, comboBest: 5, newMedals: ['Name Spotter', 'World Tour'] };
     G.screen = 'results';
     return;
   }
@@ -339,5 +380,5 @@ function stage(shot) {
 const params = new URLSearchParams(location.search);
 setupScene(0);
 if (params.has('shot')) stage(Number(params.get('shot')));
-window.__game = { G, setupScene, startGame, findDiff, clickPanel, useHint, finishCard, stage };
+window.__game = { G, setupScene, startGame, findDiff, clickPanel, useHint, finishCard, stage, QUIZ_BTNS };
 requestAnimationFrame(frame);
