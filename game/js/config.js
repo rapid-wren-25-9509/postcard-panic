@@ -1,10 +1,18 @@
 // POSTCARD PANIC! — shared constants, palette, destinations, modes, medals.
-// Overhaul frame: two full-bleed postcards, no centre spine; the remaining
-// counter is a huge badge on the seam and Pip sits on top of it.
+// STAMP DESK frame: two framed postcards (airmail border, perforations,
+// caption strip with postage stamp + postmark) either side of a wide navy
+// stamp-desk spine — Pip, the huge remaining counter, the Perfect Stamp
+// meter and the tool buttons all live on the desk, never on the artwork.
 export const W = 1280, H = 720;
-export const PANEL = { w: 624, h: 548, y: 64, lx: 8, rx: 648 };
+// Outer postcard frames; the spine between them is 156px wide.
+export const PANEL = { w: 538, h: 530, y: 66, lx: 12, rx: 730 };
+export const SPINE = { x: 562, w: 156, y: 66, h: 530 };
 export const SCENE_W = 578, SCENE_H = 522;
-export const SX = PANEL.w / SCENE_W, SY = PANEL.h / SCENE_H;
+// The scene sits inside the frame's photo window with breathing room on
+// every side, scaled uniformly so characters stay whole and undistorted.
+export const WIN = { dx: 12, dy: 12, w: 514, h: 464 }; // photo window in panel px
+export const SX = 0.86, SY = 0.86;
+export const SCENE_OX = 9, SCENE_OY = 7; // scene origin inside the window, panel px
 export const CARD_COUNT = 36;
 
 export const PAL = {

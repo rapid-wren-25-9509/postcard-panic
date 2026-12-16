@@ -1,8 +1,8 @@
 // POSTCARD PANIC! — game state, modes, input, timers, rival Pip, duel cursors.
-import { W, H, PANEL, SX, SY, CARD_COUNT, DESTINATIONS, GOLDEN_SKY, DIFF_COUNTS, MEDALS, rng, clamp } from './config.js';
+import { W, H, PANEL, WIN, SX, SY, SCENE_OX, SCENE_OY, CARD_COUNT, DESTINATIONS, GOLDEN_SKY, DIFF_COUNTS, MEDALS, rng, clamp } from './config.js';
 import { buildScene } from './scenes.js';
 import { makeMisprints } from './differences.js';
-import { drawGame, BUTTONS, QUIZ_BTNS, panelX } from './render.js';
+import { drawGame, BUTTONS, QUIZ_BTNS, panelX, toScene, inWindow } from './render.js';
 import { makeQuiz } from './quiz.js';
 import { drawTitle, drawResults, MODE_CARDS, START_BTN, RESULT_BTNS } from './screens.js';
 import { sfx } from './audio.js';
@@ -25,6 +25,8 @@ const G = {
   wrong: 0, hintsUsed: 0, bestStreak: 0, comboBest: 1, lastFindAt: 0,
   pipNextAt: 0, swapNextAt: 0, staged: false, result: null,
   postmark: null, postmarkNextAt: 0, postmarksHit: 0,
+  perfect: 0, perfectStamps: 0,
+  parcel: null, parcelNextAt: 0, parcelsHit: 0,
   quiz: null, quizRight: 0,
   dailySeed: Math.floor(Date.now() / 86400000) % 100000,
 };
@@ -62,6 +64,8 @@ export function setupScene(cardIndex) {
   G.timeLeft = G.timeLimit;
   G.pipNextAt = now() + 12; G.swapNextAt = now() + 20;
   G.postmark = null; G.postmarkNextAt = now() + 9; G.postmarksHit = 0;
+  G.perfect = 0; G.perfectStamps = 0;
+  G.parcel = null; G.parcelNextAt = now() + 22; G.parcelsHit = 0;
   G.quiz = null; G.quizRight = 0;
   G.casebook = `${G.dest.icon} ${G.cardName}: stamp ${G.diffs.length} misprints!`;
   G.subline = G.mode === 'duel'
@@ -99,14 +103,26 @@ function findDiff(d, by, sx, sy) {
     G.combo = G.streak >= 6 ? 5 : G.streak >= 4 ? 3 : G.streak >= 2 ? 2 : 1;
     G.comboBest = Math.max(G.comboBest, G.combo);
     G.score += 100 * G.combo;
-    if (G.postmark && G.postmark.diff === d) {
+    // Perfect Stamp: five clean stamps in a row arm the meter; the next
+    // stamp lands PERFECT for +250 and +5s. A wrong stamp or hint resets it.
+    let perfectHit = false;
+    if (G.perfect >= 5) {
+      perfectHit = true; G.perfect = 0; G.perfectStamps++;
+      G.score += 250;
+      if (G.timeLimit) G.timeLeft += 5;
+    } else G.perfect = Math.min(5, G.perfect + 1);
+    if (perfectHit) {
+      G.casebook = '★ PERFECT STAMP! +250 and +5s on the truck!';
+      burst(sx ?? 640, sy ?? 300, 38);
+    } else if (G.postmark && G.postmark.diff === d) {
       G.score += 300; G.postmarksHit++;
       if (G.timeLimit) G.timeLeft += 5;
       G.postmark = null; G.postmarkNextAt = t + 14;
       G.casebook = '★ POSTMARK BONUS +300 and +5s on the truck!';
       burst(sx ?? 640, sy ?? 300, 34);
     } else G.casebook = `✉ ${d.story}`;
-    callout(G.combo >= 5 ? 'COMBO x5! 🔥' : `STAMPED! ${leftCount()} LEFT`,
+    if (perfectHit) callout('★ PERFECT STAMP! +250', '#b8860b');
+    else callout(G.combo >= 5 ? 'COMBO x5! 🔥' : `STAMPED! ${leftCount()} LEFT`,
       G.combo >= 3 ? '#fb8500' : '#e63946');
     sfx.stamp(G.combo);
     if (sx !== undefined) burst(sx, sy, G.combo >= 3 ? 26 : 16);
@@ -121,7 +137,7 @@ function findDiff(d, by, sx, sy) {
 
 function wrongStamp(x, y, by) {
   G.wrongMark = { x, y, t: now() };
-  G.streak = 0; G.combo = 1;
+  G.streak = 0; G.combo = 1; G.perfect = 0;
   if (by !== 'p2') {
     G.wrong++;
     if (G.mode !== 'zen') G.hearts--;
@@ -166,7 +182,8 @@ function finishCard(won) {
   localStorage.setItem('postcard-panic-medals', JSON.stringify([...G.medals]));
   if (G.score > G.best) { G.best = G.score; localStorage.setItem('postcard-panic-best', String(G.best)); }
   G.result = { won, grade, stars, found, wrong: G.wrong, hintsUsed: G.hintsUsed,
-    bestStreak: G.bestStreak, comboBest: G.comboBest, newMedals };
+    bestStreak: G.bestStreak, comboBest: G.comboBest, newMedals,
+    perfectStamps: G.perfectStamps, parcelsHit: G.parcelsHit };
   G.screen = 'results';
   if (won) { sfx.fanfare(); burst(640, 220, 60); } else sfx.lose();
 }
@@ -178,6 +195,7 @@ function useHint() {
   if (!open.length) return;
   G.hintDiff = open[Math.floor(Math.random() * open.length)];
   G.hintUntil = now() + 4;
+  G.perfect = 0; // a hint breaks the perfect run
   if (G.mode !== 'zen') { G.hintsLeft--; G.hintsUsed++; G.score = Math.max(0, G.score - 150); }
   G.casebook = '💡 Pip circles a misprint for you…';
   sfx.hint();
@@ -185,8 +203,19 @@ function useHint() {
 
 function clickPanel(x, y, by = 'you') {
   for (const side of [0, 1]) {
-    const px = panelX(side), lx = (x - px) / SX, ly = (y - PANEL.y) / SY;
-    if (lx < 0 || lx > 578 || ly < 0 || ly > 522) continue;
+    if (!inWindow(x, y, side)) continue;
+    const { x: lx, y: ly } = toScene(x, y, side);
+    // Pip's Parcel first: stamping it is never a wrong stamp
+    if (G.parcel && by !== 'p2' &&
+        Math.hypot(lx - G.parcel.x, ly - G.parcel.y + 34) <= 52) {
+      G.score += 150; G.parcelsHit++;
+      if (G.timeLimit) G.timeLeft += 4;
+      G.casebook = '📦 Pip\'s Parcel stamped! +150 and +4s on the truck!';
+      callout('📦 PARCEL! +150', '#7b5ea7');
+      burst(x, y, 30); sfx.stamp(4);
+      G.parcel = null; G.parcelNextAt = now() + 18;
+      return true;
+    }
     let best = null, bestDist = 1e9;
     for (const d of G.diffs) {
       if (d.found) continue;
@@ -307,6 +336,19 @@ function frame() {
     if (G.postmark && t > G.postmark.until) {
       G.postmark = null; G.postmarkNextAt = t + 12;
     }
+    // Pip's Parcel drops onto both postcards every so often, briefly
+    if (!G.parcel && t >= G.parcelNextAt && leftCount() > 0) {
+      let px = 289, py = 240;
+      for (let tries = 0; tries < 24; tries++) {
+        px = 80 + Math.random() * 418; py = 150 + Math.random() * 300;
+        if (G.diffs.every((d) => d.found || Math.hypot(px - d.x, py - 34 - d.y) > 96)) break;
+      }
+      G.parcel = { x: px, y: py, until: t + 6 };
+      sfx.hint();
+    }
+    if (G.parcel && t > G.parcel.until) {
+      G.parcel = null; G.parcelNextAt = t + 15 + Math.random() * 8;
+    }
     if (G.mode === 'mirror' && t >= G.swapNextAt) {
       G.swapped = !G.swapped; G.swapNextAt = t + 20;
       callout('🔀 MIRROR MAIL SWAP!', '#7b5ea7'); sfx.swap();
@@ -339,11 +381,13 @@ function stage(shot) {
     G.diffs.slice(0, n).forEach((d) => { d.found = true; d.by = by; d.foundAt = now() - 2; });
   };
   if (shot === 1) {
-    // cover: warm Crab Parade, five stamped, golden postmark live
+    // cover: warm Crab Parade, five stamped, Perfect meter nearly armed,
+    // Pip's Parcel glowing over the sea — every system visible, cast whole
     G.mode = 'campaign'; setupScene(2); mark(5);
-    G.score = 4900; G.combo = 5; G.streak = 6; G.timeLeft = 74; G.youFound = 5;
+    G.score = 4900; G.combo = 3; G.streak = 5; G.timeLeft = 74; G.youFound = 5;
+    G.perfect = 4;
     G.grades = ['S', 'A', null, null, null, null, ...Array(30).fill(null)];
-    G.postmark = { diff: G.diffs[6], until: now() + 7 };
+    G.parcel = { x: 165, y: 240, until: now() + 999, labelSecs: 4 };
     G.casebook = `✉ ${G.diffs[4].story}`;
     callout(`STAMPED! ${G.diffs.length - 5} LEFT`, '#e63946', 999);
   } else if (shot === 2) {
@@ -351,6 +395,7 @@ function stage(shot) {
     G.mode = 'rival'; setupScene(25); mark(3);
     G.diffs.slice(3, 5).forEach((d) => { d.found = true; d.by = 'pip'; d.foundAt = now() - 2; });
     G.score = 3400; G.combo = 2; G.timeLeft = 18; G.youFound = 3; G.pipFound = 2;
+    G.perfect = 2;
     G.hintDiff = G.diffs[5]; G.hintUntil = now() + 999; G.hintsLeft = 2;
     G.grades = [...Array(24).fill('A'), 'S', null, null, null, null, null, ...Array(6).fill(null)];
     G.casebook = '🐦 Pip stamped one! The rocket changed colour!';
@@ -359,7 +404,7 @@ function stage(shot) {
     // Name It! at the golden-hour oasis: quiz banner over a late card
     G.mode = 'nameit'; setupScene(23); mark(8);
     G.score = 9650; G.combo = 5; G.streak = 7; G.timeLeft = 86; G.youFound = 8;
-    G.quizRight = 6;
+    G.quizRight = 6; G.perfect = 5;
     G.quiz = makeQuiz(G.diffs[7].type, 777000 + 23 * 97 + 8 * 13);
     G.grades = [...Array(23).fill('A'), null, ...Array(12).fill(null)];
     G.casebook = '❓ Name that misprint for +200!';
@@ -369,8 +414,10 @@ function stage(shot) {
     G.score = 18920; G.timeLeft = 64; G.youFound = 12; G.quizRight = 11;
     G.grades = Array.from({ length: 36 }, (_, i) => ['S', 'A', 'S', 'B', 'A', 'S'][i % 6]);
     G.medals = new Set(MEDALS.slice(0, 19));
+    G.perfectStamps = 3; G.parcelsHit = 2;
     G.result = { won: true, grade: 'S', stars: 5, found: 12, wrong: 0, hintsUsed: 0,
-      bestStreak: 12, comboBest: 5, newMedals: ['Name Spotter', 'World Tour'] };
+      bestStreak: 12, comboBest: 5, newMedals: ['Name Spotter', 'World Tour'],
+      perfectStamps: 3, parcelsHit: 2 };
     G.screen = 'results';
     return;
   }
@@ -380,5 +427,5 @@ function stage(shot) {
 const params = new URLSearchParams(location.search);
 setupScene(0);
 if (params.has('shot')) stage(Number(params.get('shot')));
-window.__game = { G, setupScene, startGame, findDiff, clickPanel, useHint, finishCard, stage, QUIZ_BTNS };
+window.__game = { G, setupScene, startGame, findDiff, clickPanel, useHint, finishCard, stage, QUIZ_BTNS, BUTTONS, PANEL, WIN, SX, SY, SCENE_OX, SCENE_OY, panelX };
 requestAnimationFrame(frame);

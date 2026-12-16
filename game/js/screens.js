@@ -39,7 +39,9 @@ export function drawTitle(g, G, t) {
   txt(g, '✉ POSTCARD PANIC!', 0, -52, 76, '#c62828');
   txt(g, 'Spot the misprints before the mail truck leaves!', 0, 8, 28, PAL.ink, 'center', 800);
   txt(g, `36 postcards · ${TOTAL_DIFFS} misprints · 10 misprint types · 7 modes · 20 medals`,
-    0, 52, 21, '#5a6b84', 'center', 800);
+    0, 50, 21, '#5a6b84', 'center', 800);
+  txt(g, '★ Perfect Stamp streaks · 📦 Pip\'s Parcel bonuses · 🗺 Mail Route album',
+    0, 84, 18, '#c62828', 'center', 800);
   // postmark
   g.save(); g.translate(392, -66); g.rotate(-0.2);
   g.beginPath(); g.arc(0, 0, 46, 0, Math.PI * 2);
@@ -117,20 +119,37 @@ export function drawResults(g, G, t) {
     ['COMBO BEST', `x${R.comboBest}`], ['HEARTS LEFT', '♥'.repeat(G.hearts) || '—'],
   ];
   cells.forEach(([label, value], i) => {
-    const x = 292 + (i % 4) * 196, y = 126 + Math.floor(i / 4) * 104;
-    rr(g, x, y, 184, 92, 16, 'rgba(23,58,94,.92)', '#ffb703');
-    txt(g, label, x + 92, y + 24, 15, '#ffedb8');
-    txt(g, value, x + 92, y + 60, 32, '#ffffff');
+    const x = 292 + (i % 4) * 196, y = 116 + Math.floor(i / 4) * 90;
+    rr(g, x, y, 184, 80, 16, 'rgba(23,58,94,.92)', '#ffb703');
+    txt(g, label, x + 92, y + 21, 14, '#ffedb8');
+    txt(g, value, x + 92, y + 53, 30, '#ffffff');
   });
   // casebook log
-  rr(g, 292, 344, 772, 168, 16, 'rgba(255,247,230,.96)', PAL.ink);
-  txt(g, '📖 WHAT THE MISPRINTS DID', 316, 368, 19, '#c62828', 'left');
+  rr(g, 292, 292, 772, 134, 16, 'rgba(255,247,230,.96)', PAL.ink);
+  txt(g, '📖 WHAT THE MISPRINTS DID', 316, 314, 18, '#c62828', 'left');
   const stories = G.diffs.filter((d) => d.found).map((d) => d.story);
   stories.slice(0, 12).forEach((s, i) => {
-    const x = 316 + (i % 2) * 384, y = 398 + Math.floor(i / 2) * 19;
-    txt(g, `✓ ${s}`, x, y, 16.5, PAL.ink, 'left', 700);
+    const x = 316 + (i % 2) * 384, y = 336 + Math.floor(i / 2) * 16;
+    txt(g, `✓ ${s}`, x, y, 15.5, PAL.ink, 'left', 700);
   });
-  if (!stories.length) txt(g, 'No misprints stamped this time…', 316, 404, 17, PAL.ink, 'left', 700);
+  if (!stories.length) txt(g, 'No misprints stamped this time…', 316, 344, 17, PAL.ink, 'left', 700);
+  // postcard album: one page per destination, grades collected so far,
+  // plus this card's Perfect Stamp and Pip's Parcel tallies
+  rr(g, 292, 434, 772, 84, 16, 'rgba(23,58,94,.92)', '#ffb703');
+  txt(g, '📚 POSTCARD ALBUM', 316, 450, 14, '#ffedb8', 'left');
+  DESTINATIONS.forEach((d, i) => {
+    const x = 308 + i * 102, y = 460;
+    rr(g, x, y, 92, 48, 7, '#fff7e6', PAL.ink);
+    g.fillStyle = d.accent; g.fillRect(x + 5, y + 5, 82, 7);
+    txt(g, `${d.icon} ${d.name.split(' ')[0]}`, x + 46, y + 24, 13, PAL.ink);
+    for (let k = 0; k < 6; k++) {
+      const gr = G.grades[i * 6 + k];
+      circ(g, x + 16 + k * 12.5, y + 39, 5.5, gr ? '#ffb703' : 'rgba(38,50,74,.15)');
+      txt(g, gr || '·', x + 16 + k * 12.5, y + 40, 8, PAL.ink);
+    }
+  });
+  txt(g, `★ Perfect ×${R.perfectStamps || 0}`, 924, 462, 16, '#ffd23f', 'left');
+  txt(g, `📦 Parcels ×${R.parcelsHit || 0}`, 924, 490, 16, '#ffedb8', 'left');
   // destination stamps + medals (right rail)
   txt(g, 'DESTINATION STAMPS', 1150, 140, 14, '#ffedb8');
   DESTINATIONS.forEach((d, i) => {

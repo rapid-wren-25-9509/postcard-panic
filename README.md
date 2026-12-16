@@ -16,8 +16,17 @@ with Pip the post pigeon keeping score.
   smaller), golden postmark bonus
 - 7 modes: Campaign, Rush Hour, Zen Post, Mirror Mail, Duel 2P, Rival Race vs Pip,
   and Name It! — name what the press did wrong after every find for +200
-- Combo multipliers, hearts, hints, magnifier lens, blink comparator, grades, 20 medals,
-  and a casebook that tells the story of every misprint you stamp
+- The Stamp Desk: framed postcards with airmail borders, perforations, postage stamps
+  and round postmarks flank Pip's desk, where the huge remaining counter, found pips
+  and tool buttons live — nothing ever covers the artwork
+- Perfect Stamp streaks: five clean stamps in a row arm the meter, the next stamp
+  lands PERFECT for +250 and +5s (a wrong stamp or hint resets it)
+- Pip's Parcel: a bonus parcel glows on both postcards every so often — stamp it
+  before it vanishes for +150 and +4s
+- Mail Route strip with the six destination stamps and the truck's progress, a
+  postcard album page on the results screen, combo multipliers, hearts, hints,
+  magnifier lens, blink comparator, grades, 20 medals, and a casebook that tells
+  the story of every misprint you stamp
 
 ## Play
 
